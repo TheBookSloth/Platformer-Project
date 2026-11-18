@@ -18,6 +18,7 @@ public class PlayerMovement : MonoBehaviour
     public Transform groundCheck;
     public float groundCheckRadius = 0.2f;
     public LayerMask groundLayer;
+    public GameObject stxPlayer;
 
     private float knockbackTimer = 0f;
 
@@ -81,7 +82,9 @@ public class PlayerMovement : MonoBehaviour
     {
         if (collision.gameObject.CompareTag("Coin"))
         {
-
+            GameObject temp = Instantiate(stxPlayer, transform.position, Quaternion.identity);
+            Destroy(temp, 1.0f);
+            Destroy(collision.gameObject);
         }
         else if (collision.gameObject.CompareTag("Enemy") && isGrounded)
         {

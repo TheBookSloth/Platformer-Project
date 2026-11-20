@@ -14,10 +14,13 @@ public class PlayerMovement : MonoBehaviour
     private SpriteRenderer sprite;
 
     private bool isGrounded = false;
+    private bool onPlatform = false;
     private bool gettingKnockback = false;
     public Transform groundCheck;
     public float groundCheckRadius = 0.2f;
     public LayerMask groundLayer;
+    public LayerMask platformLayer;
+
     public GameObject stxPlayer;
 
     private float knockbackTimer = 0f;
@@ -52,10 +55,10 @@ public class PlayerMovement : MonoBehaviour
 
         //Change Animator Variables for idle, walking, and jumping
         animator.SetFloat("Speed", Mathf.Abs(rb.linearVelocity.x));
-        animator.SetBool("IsJumping", !isGrounded);
+        animator.SetBool("IsJumping", !(isGrounded || onPlatform));
 
         //Jump
-        if (Input.GetKeyDown(KeyCode.Space) && isGrounded)
+        if (Input.GetKeyDown(KeyCode.Space) && (isGrounded || onPlatform))
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
         }
@@ -74,8 +77,17 @@ public class PlayerMovement : MonoBehaviour
     private void FixedUpdate()
     {
         
-        if (knockbackTimer >= 0.125f || knockbackTimer == 0f) isGrounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
-        if (isGrounded) gettingKnockback = false;
+        if (knockbackTimer >= 0.125f || knockbackTimer == 0f) 
+        { 
+            isGrounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
+            onPlatform = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, platformLayer);
+        }
+
+        Collider2D platform = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, platformLayer);
+        if (onPlatform) transform.SetParent(platform.transform);
+        else transform.SetParent(null);
+
+        if (isGrounded || onPlatform) gettingKnockback = false;
     }
 
     private void OnTriggerEnter2D(Collider2D collision)
@@ -86,7 +98,7 @@ public class PlayerMovement : MonoBehaviour
             Destroy(temp, 1.0f);
             Destroy(collision.gameObject);
         }
-        else if (collision.gameObject.CompareTag("Enemy") && isGrounded)
+        else if (collision.gameObject.CompareTag("Enemy") && (isGrounded || onPlatform))
         {
             gettingKnockback = true;
             isGrounded = false;

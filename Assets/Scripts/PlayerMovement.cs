@@ -23,6 +23,9 @@ public class PlayerMovement : MonoBehaviour
 
     public GameObject stxPlayer;
 
+    private int poisonedStatus = 0;
+    private int maxPoisoned = 50;
+
     private float knockbackTimer = 0f;
 
     private Vector3 initialPos;
@@ -43,6 +46,10 @@ public class PlayerMovement : MonoBehaviour
     void Update()
     {
 
+        if (poisonedStatus > 0) poisonedStatus++; 
+        if(poisonedStatus >= maxPoisoned)
+            respawn();
+
         //Interpret Inputs
         if (Input.GetKey(KeyCode.A)) moveDir = -1f;
         if (Input.GetKey(KeyCode.D)) moveDir = 1f;
@@ -50,7 +57,7 @@ public class PlayerMovement : MonoBehaviour
             moveDir = 0;
 
         //Move Player
-        if (!gettingKnockback) rb.linearVelocity = new Vector2(moveDir * moveSpeed, rb.linearVelocity.y);
+        if (!gettingKnockback && poisonedStatus == 0) rb.linearVelocity = new Vector2(moveDir * moveSpeed, rb.linearVelocity.y);
         else knockbackTimer += 1 * Time.deltaTime;
 
         //Change Animator Variables for idle, walking, and jumping
@@ -58,7 +65,7 @@ public class PlayerMovement : MonoBehaviour
         animator.SetBool("IsJumping", !(isGrounded || onPlatform));
 
         //Jump
-        if (Input.GetKeyDown(KeyCode.Space) && (isGrounded || onPlatform))
+        if (Input.GetKeyDown(KeyCode.Space) && (isGrounded || onPlatform) && poisonedStatus == 0)
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
         }
@@ -69,9 +76,16 @@ public class PlayerMovement : MonoBehaviour
 
         if (transform.position.y < -6.5f)
         {
-            rb.linearVelocity = new Vector2(0, 0);
-            transform.position = initialPos;
+            respawn();
         }
+    }
+
+    private void respawn()
+    {
+        rb.gravityScale = 2f;
+        poisonedStatus = 0;
+        rb.linearVelocity = new Vector2(0, 0);
+        transform.position = initialPos;
     }
 
     private void FixedUpdate()
@@ -112,6 +126,13 @@ public class PlayerMovement : MonoBehaviour
                 rb.linearVelocity = new Vector2(-knockbackForce, knockbackForce);
             }
         }
+        else if (collision.gameObject.CompareTag("Poison"))
+        {
+            rb.linearVelocity = new Vector2(0, rb.linearVelocity.y/3);
+            rb.gravityScale = 0.01f;
+            poisonedStatus = 1;
+        }
+
     }
 
     

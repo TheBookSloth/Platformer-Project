@@ -21,10 +21,12 @@ public class PlayerMovement : MonoBehaviour
     public LayerMask groundLayer;
     public LayerMask platformLayer;
 
-    public GameObject stxPlayer;
-
-    private int poisonedStatus = 0;
-    private int maxPoisoned = 50;
+    public GameObject coinSFX;
+    public GameObject jumpSFX;
+    public GameObject normalHurtSFX;
+    public GameObject extremeHurtSFX;
+    private int hurtStatus = 0;
+    private int maxHurt = 500;
 
     private float knockbackTimer = 0f;
 
@@ -45,10 +47,13 @@ public class PlayerMovement : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-
-        if (poisonedStatus > 0) poisonedStatus++; 
-        if(poisonedStatus >= maxPoisoned)
-            respawn();
+        print(hurtStatus);
+        if (hurtStatus > 0) 
+        { 
+            hurtStatus++;
+            animator.SetInteger("HurtStatus", hurtStatus);
+        } 
+        if(hurtStatus >= maxHurt) respawn();
 
         //Interpret Inputs
         if (Input.GetKey(KeyCode.A)) moveDir = -1f;
@@ -57,7 +62,7 @@ public class PlayerMovement : MonoBehaviour
             moveDir = 0;
 
         //Move Player
-        if (!gettingKnockback && poisonedStatus == 0) rb.linearVelocity = new Vector2(moveDir * moveSpeed, rb.linearVelocity.y);
+        if (!gettingKnockback && hurtStatus == 0) rb.linearVelocity = new Vector2(moveDir * moveSpeed, rb.linearVelocity.y);
         else knockbackTimer += 1 * Time.deltaTime;
 
         //Change Animator Variables for idle, walking, and jumping
@@ -65,9 +70,9 @@ public class PlayerMovement : MonoBehaviour
         animator.SetBool("IsJumping", !(isGrounded || onPlatform));
 
         //Jump
-        if (Input.GetKeyDown(KeyCode.Space) && (isGrounded || onPlatform) && poisonedStatus == 0)
+        if (Input.GetKeyDown(KeyCode.Space) && (isGrounded || onPlatform) && hurtStatus == 0)
         {
-            rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
+            jump();
         }
 
         //Has the Player look in the correct direction
@@ -76,6 +81,8 @@ public class PlayerMovement : MonoBehaviour
 
         if (transform.position.y < -6.5f)
         {
+            GameObject temp = Instantiate(normalHurtSFX, transform.position, Quaternion.identity);
+            Destroy(temp, 1.0f);
             respawn();
         }
     }
@@ -83,7 +90,9 @@ public class PlayerMovement : MonoBehaviour
     private void respawn()
     {
         rb.gravityScale = 2f;
-        poisonedStatus = 0;
+        hurtStatus = 0;
+        animator.SetInteger("HurtStatus", hurtStatus);
+
         rb.linearVelocity = new Vector2(0, 0);
         transform.position = initialPos;
     }
@@ -104,11 +113,22 @@ public class PlayerMovement : MonoBehaviour
         if (isGrounded || onPlatform) gettingKnockback = false;
     }
 
+    private void jump()
+    {
+        rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
+        GameObject temp = Instantiate(jumpSFX, transform.position, Quaternion.identity);
+        Destroy(temp, 1.0f);
+
+    }
+
+
+
+
     private void OnTriggerEnter2D(Collider2D collision)
     {
         if (collision.gameObject.CompareTag("Coin"))
         {
-            GameObject temp = Instantiate(stxPlayer, transform.position, Quaternion.identity);
+            GameObject temp = Instantiate(coinSFX, transform.position, Quaternion.identity);
             Destroy(temp, 1.0f);
             Destroy(collision.gameObject);
         }
@@ -126,11 +146,27 @@ public class PlayerMovement : MonoBehaviour
                 rb.linearVelocity = new Vector2(-knockbackForce, knockbackForce);
             }
         }
-        else if (collision.gameObject.CompareTag("Poison"))
+        else if (collision.gameObject.CompareTag("Poison") && hurtStatus == 0)
         {
-            rb.linearVelocity = new Vector2(0, rb.linearVelocity.y/3);
+            rb.linearVelocity = new Vector2(0, rb.linearVelocity.y / 3);
             rb.gravityScale = 0.01f;
-            poisonedStatus = 1;
+            hurtStatus = 1;
+            animator.SetInteger("HurtStatus", hurtStatus);
+            GameObject temp = Instantiate(extremeHurtSFX, transform.position, Quaternion.identity);
+            Destroy(temp, 1.0f);
+        }
+        else if (collision.gameObject.CompareTag("Bouncy"))
+        {
+            jump();
+        }
+        else if (collision.gameObject.CompareTag("Spike") && rb.linearVelocity.y < 0 && hurtStatus == 0)
+        {
+            rb.linearVelocity = new Vector2(0, -0.25f);
+            rb.gravityScale = 0;
+            hurtStatus = 1;
+            animator.SetInteger("HurtStatus", hurtStatus);
+            GameObject temp = Instantiate(normalHurtSFX, transform.position, Quaternion.identity);
+            Destroy(temp, 1.0f);
         }
 
     }

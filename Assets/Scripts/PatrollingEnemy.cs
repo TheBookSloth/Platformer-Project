@@ -14,6 +14,8 @@ public class PatrollingEnemy : MonoBehaviour
     public bool takingDamage = false;
     public bool isDead = false;
 
+    public GameObject hurtSFX;
+
     private Transform currentPoint;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -56,6 +58,10 @@ public class PatrollingEnemy : MonoBehaviour
 
     public void GetHit()
     {
+
         animator.Play("Enemy Death");
+
+        GameObject temp = Instantiate(hurtSFX, transform.position, Quaternion.identity);
+        Destroy(temp, 1.0f);
     }
 }
